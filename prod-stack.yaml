@@ -1,4 +1,4 @@
-AWSTemplateFormatVersion: '2010-09-09'
+AWSTemplateFormatVersion: "2010-09-09"
 Description: >
   Production-style AWS stack: VPC (2 AZs), Public + Private subnets, NAT Gateway,
   ALB + AutoScaling group, EC2 (via LaunchTemplate), S3, RDS (Postgres), IAM roles,
@@ -7,6 +7,7 @@ Description: >
 Parameters:
   KeyName:
     Type: AWS::EC2::KeyPair::KeyName
+    Default: cloudformation-abhi
     Description: Name of an existing EC2 KeyPair to enable SSH access to instances.
   VpcCidr:
     Type: String
@@ -51,15 +52,13 @@ Parameters:
 Mappings:
   RegionMap:
     us-east-1:
-      Ami: ami-0360c520857e3138f 
-    us-east-2:
-      Ami:ami-083b3f53cbda7e5a4
+      Ami: ami-0360c520857e3138f
+    us-east-2: Ami:ami-083b3f53cbda7e5a4
 
 Conditions:
   UseMultiAZ: !Not [!Equals [!Ref ASGMaxSize, "1"]]
 
 Resources:
-
   ###### Networking ######
   VPC:
     Type: AWS::EC2::VPC
@@ -74,7 +73,7 @@ Resources:
   InternetGateway:
     Type: AWS::EC2::InternetGateway
     Properties:
-      Tags: [{Key: Name, Value: cfn-igw}]
+      Tags: [{ Key: Name, Value: cfn-igw }]
 
   AttachGateway:
     Type: AWS::EC2::VPCGatewayAttachment
@@ -87,42 +86,42 @@ Resources:
     Properties:
       VpcId: !Ref VPC
       CidrBlock: !Ref PublicSubnet1Cidr
-      AvailabilityZone: !Select [ 0, !GetAZs '' ]
+      AvailabilityZone: !Select [0, !GetAZs ""]
       MapPublicIpOnLaunch: true
-      Tags: [{Key: Name, Value: public-subnet-1}]
+      Tags: [{ Key: Name, Value: public-subnet-1 }]
 
   PublicSubnet2:
     Type: AWS::EC2::Subnet
     Properties:
       VpcId: !Ref VPC
       CidrBlock: !Ref PublicSubnet2Cidr
-      AvailabilityZone: !Select [ 1, !GetAZs '' ]
+      AvailabilityZone: !Select [1, !GetAZs ""]
       MapPublicIpOnLaunch: true
-      Tags: [{Key: Name, Value: public-subnet-2}]
+      Tags: [{ Key: Name, Value: public-subnet-2 }]
 
   PrivateSubnet1:
     Type: AWS::EC2::Subnet
     Properties:
       VpcId: !Ref VPC
       CidrBlock: !Ref PrivateSubnet1Cidr
-      AvailabilityZone: !Select [ 0, !GetAZs '' ]
+      AvailabilityZone: !Select [0, !GetAZs ""]
       MapPublicIpOnLaunch: false
-      Tags: [{Key: Name, Value: private-subnet-1}]
+      Tags: [{ Key: Name, Value: private-subnet-1 }]
 
   PrivateSubnet2:
     Type: AWS::EC2::Subnet
     Properties:
       VpcId: !Ref VPC
       CidrBlock: !Ref PrivateSubnet2Cidr
-      AvailabilityZone: !Select [ 1, !GetAZs '' ]
+      AvailabilityZone: !Select [1, !GetAZs ""]
       MapPublicIpOnLaunch: false
-      Tags: [{Key: Name, Value: private-subnet-2}]
+      Tags: [{ Key: Name, Value: private-subnet-2 }]
 
   PublicRouteTable:
     Type: AWS::EC2::RouteTable
     Properties:
       VpcId: !Ref VPC
-      Tags: [{Key: Name, Value: public-rt}]
+      Tags: [{ Key: Name, Value: public-rt }]
 
   PublicDefaultRoute:
     Type: AWS::EC2::Route
@@ -154,13 +153,13 @@ Resources:
     Properties:
       AllocationId: !GetAtt ElasticIPForNAT.AllocationId
       SubnetId: !Ref PublicSubnet1
-      Tags: [{Key: Name, Value: cfn-natgw}]
+      Tags: [{ Key: Name, Value: cfn-natgw }]
 
   PrivateRouteTable:
     Type: AWS::EC2::RouteTable
     Properties:
       VpcId: !Ref VPC
-      Tags: [{Key: Name, Value: private-rt}]
+      Tags: [{ Key: Name, Value: private-rt }]
 
   PrivateDefaultRoute:
     Type: AWS::EC2::Route
@@ -196,7 +195,7 @@ Resources:
           FromPort: 443
           ToPort: 443
           CidrIp: 0.0.0.0/0
-      Tags: [{Key: Name, Value: alb-sg}]
+      Tags: [{ Key: Name, Value: alb-sg }]
 
   AppSecurityGroup:
     Type: AWS::EC2::SecurityGroup
@@ -211,8 +210,8 @@ Resources:
         - IpProtocol: tcp
           FromPort: 22
           ToPort: 22
-          CidrIp: 0.0.0.0/0   # NOTE: Replace with your office/home IP for security before production
-      Tags: [{Key: Name, Value: app-sg}]
+          CidrIp: 0.0.0.0/0 # NOTE: Replace with your office/home IP for security before production
+      Tags: [{ Key: Name, Value: app-sg }]
 
   RdsSecurityGroup:
     Type: AWS::EC2::SecurityGroup
@@ -224,23 +223,23 @@ Resources:
           FromPort: 5432
           ToPort: 5432
           SourceSecurityGroupId: !Ref AppSecurityGroup
-      Tags: [{Key: Name, Value: rds-sg}]
+      Tags: [{ Key: Name, Value: rds-sg }]
 
   ###### IAM ######
   EC2InstanceRole:
     Type: AWS::IAM::Role
     Properties:
       AssumeRolePolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
-            Principal: {Service: [ec2.amazonaws.com]}
+            Principal: { Service: [ec2.amazonaws.com] }
             Action: sts:AssumeRole
       Path: "/"
       Policies:
         - PolicyName: EC2S3Access
           PolicyDocument:
-            Version: '2012-10-17'
+            Version: "2012-10-17"
             Statement:
               - Effect: Allow
                 Action:
@@ -259,10 +258,10 @@ Resources:
     Type: AWS::IAM::Role
     Properties:
       AssumeRolePolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
-            Principal: {Service: [lambda.amazonaws.com]}
+            Principal: { Service: [lambda.amazonaws.com] }
             Action: sts:AssumeRole
       Path: "/"
       ManagedPolicyArns:
@@ -270,13 +269,13 @@ Resources:
       Policies:
         - PolicyName: LambdaSNSandS3
           PolicyDocument:
-            Version: '2012-10-17'
+            Version: "2012-10-17"
             Statement:
               - Effect: Allow
                 Action:
                   - sns:Publish
                   - s3:PutObject
-                Resource: '*'
+                Resource: "*"
 
   ###### Load Balancer & Target Group ######
   AppLoadBalancer:
@@ -287,7 +286,7 @@ Resources:
       SecurityGroups: [!Ref AlbSecurityGroup]
       Scheme: internet-facing
       Type: application
-      Tags: [{Key: Name, Value: cfn-alb}]
+      Tags: [{ Key: Name, Value: cfn-alb }]
 
   AppTargetGroup:
     Type: AWS::ElasticLoadBalancingV2::TargetGroup
@@ -357,7 +356,7 @@ Resources:
   AppS3Bucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Sub '${AWS::StackName}-app-bucket-${AWS::AccountId}'
+      BucketName: !Sub "${AWS::StackName}-app-bucket-${AWS::AccountId}"
       VersioningConfiguration:
         Status: Enabled
       PublicAccessBlockConfiguration:
@@ -365,7 +364,7 @@ Resources:
         BlockPublicPolicy: true
         IgnorePublicAcls: true
         RestrictPublicBuckets: true
-      Tags: [{Key: Name, Value: app-bucket}]
+      Tags: [{ Key: Name, Value: app-bucket }]
 
   ###### RDS (Postgres) ######
   DBSubnetGroup:
@@ -373,7 +372,7 @@ Resources:
     Properties:
       DBSubnetGroupDescription: Subnet group for RDS
       SubnetIds: [!Ref PrivateSubnet1, !Ref PrivateSubnet2]
-      DBSubnetGroupName: !Sub '${AWS::StackName}-db-subnet-group'
+      DBSubnetGroupName: !Sub "${AWS::StackName}-db-subnet-group"
 
   AppDB:
     Type: AWS::RDS::DBInstance
@@ -395,17 +394,17 @@ Resources:
   AppQueue:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub '${AWS::StackName}-app-queue'
+      QueueName: !Sub "${AWS::StackName}-app-queue"
 
   AppTopic:
     Type: AWS::SNS::Topic
     Properties:
-      TopicName: !Sub '${AWS::StackName}-alerts'
+      TopicName: !Sub "${AWS::StackName}-alerts"
 
   AppLambda:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: !Sub '${AWS::StackName}-simple-lambda'
+      FunctionName: !Sub "${AWS::StackName}-simple-lambda"
       Handler: index.handler
       Role: !GetAtt LambdaExecutionRole.Arn
       Runtime: python3.10
@@ -441,7 +440,7 @@ Resources:
   AppLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
-      LogGroupName: !Sub '/aws/cfn/${AWS::StackName}/app'
+      LogGroupName: !Sub "/aws/cfn/${AWS::StackName}/app"
       RetentionInDays: 14
 
   HighCPUAlarm:
@@ -472,14 +471,14 @@ Resources:
     Properties:
       Bucket: !Ref AppS3Bucket
       PolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Sid: AllowCloudFrontRead
             Effect: Allow
             Principal:
-              AWS: !Sub 'arn:aws:iam::cloudfront:user/CloudFront Origin Access Identity ${CloudFrontOriginAccessIdentity}'
-            Action: 's3:GetObject'
-            Resource: !Sub '${AppS3Bucket.Arn}/*'
+              AWS: !Sub "arn:aws:iam::cloudfront:user/CloudFront Origin Access Identity ${CloudFrontOriginAccessIdentity}"
+            Action: "s3:GetObject"
+            Resource: !Sub "${AppS3Bucket.Arn}/*"
 
   AppCloudFrontDistribution:
     Type: AWS::CloudFront::Distribution
@@ -490,7 +489,7 @@ Resources:
           - Id: S3-app-bucket
             DomainName: !GetAtt AppS3Bucket.DomainName
             S3OriginConfig:
-              OriginAccessIdentity: !Sub 'origin-access-identity/cloudfront/${CloudFrontOriginAccessIdentity}'
+              OriginAccessIdentity: !Sub "origin-access-identity/cloudfront/${CloudFrontOriginAccessIdentity}"
         DefaultCacheBehavior:
           TargetOriginId: S3-app-bucket
           ViewerProtocolPolicy: redirect-to-https
