@@ -1,0 +1,52 @@
+# ============================================================
+# 🪣 S3 BUCKET CONFIGURATION STACK (CloudFormation)
+# ------------------------------------------------------------
+# 📦 File: s3-bucket.yml
+# 🧰 Purpose: Creates secure S3 buckets with versioning enabled
+# ⚙️ Features:
+#   - Bucket versioning
+#   - Public access blocked
+#   - Optional encryption support
+#
+# 🧑‍💻 Author: Abhishek Mishra 💪
+# 📅 Version: 1.0
+# 🌍 Compatible Regions: Global (multi-region)
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  CloudFormation template to create a secure, versioned S3 bucket.
+  Features: Versioning, Encryption, Block Public Access, and dynamic naming.
+
+Parameters:
+  BucketNamePrefix:
+    Type: String
+    Default: abhi
+    Description: Prefix for the S3 bucket name (must be lowercase)
+
+Resources:
+  VersionedS3Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${BucketNamePrefix}-${AWS::StackName}-${AWS::AccountId}"
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: Name
+          Value: !Sub "${BucketNamePrefix}-versioned-bucket"
+        - Key: Environment
+          Value: Production
+        - Key: Owner
+          Value: Abhishek
+
+Outputs:
+  BucketName:
+    Description: The name of the created S3 bucket
+    Value: !Ref VersionedS3Bucket
