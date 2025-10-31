@@ -1,0 +1,160 @@
+# ============================================================
+# 💻 COMMAND REFERENCE — AWS INFRA DEPLOYMENT & CLEANUP
+# ------------------------------------------------------------
+# 📦 File: cmd.txt
+# 🧰 Purpose: Quick command reference for deploying, validating, and troubleshooting AWS stacks
+# 🧑‍💻 Author: Abhishek Mishra 💪
+# 📅 Version: 1.0
+# ============================================================
+
+# ============================================================
+# 🧩 CLOUDFORMATION COMMANDS
+# ============================================================
+
+# 🏗️ Deploy main production stack (Virginia)
+aws cloudformation deploy \
+  --template-file prod-stack.yaml \
+  --stack-name abhi-virginia \
+  --region us-east-1 \
+  --capabilities CAPABILITY_NAMED_IAM
+
+# 🏗️ Deploy backup stack (Ohio)
+aws cloudformation deploy \
+  --template-file prod-stack.yaml \
+  --stack-name abhi-ohio \
+  --region us-east-2 \
+  --capabilities CAPABILITY_NAMED_IAM
+
+# ✅ Validate CloudFormation template
+aws cloudformation validate-template --template-body file://prod-stack.yaml
+
+# 🧹 Delete a stack
+aws cloudformation delete-stack --stack-name abhi-virginia --region us-east-1
+
+# ⏳ Wait until stack deletion completes
+aws cloudformation wait stack-delete-complete --stack-name abhi-virginia --region us-east-1
+
+# 🔍 Describe all stack details
+aws cloudformation describe-stacks --region us-east-1
+
+# 🧾 List all stacks (active + deleted)
+aws cloudformation list-stacks --stack-status-filter CREATE_COMPLETE UPDATE_COMPLETE DELETE_FAILED --region us-east-1
+
+# 🧠 Get recent stack events for debugging
+aws cloudformation describe-stack-events \
+  --stack-name abhi-virginia \
+  --region us-east-1 \
+  --query 'StackEvents[?ResourceStatus==`CREATE_FAILED`].[Timestamp,LogicalResourceId,ResourceStatusReason]' \
+  --output table
+
+# 🪣 Deploy S3-only stack
+aws cloudformation deploy \
+  --template-file s3-bucket.yml \
+  --stack-name abhi-s3-bucket \
+  --region us-east-1
+
+
+# ============================================================
+# 🪣 S3 BUCKET COMMANDS
+# ============================================================
+
+# 🧾 List all S3 buckets
+aws s3 ls
+
+# 📦 List bucket contents
+aws s3 ls s3://abhi-prod-bucket-us-east-1-<account-id>
+
+# 🚀 Upload a file to S3
+aws s3 cp ./index.html s3://abhi-prod-bucket-us-east-1-<account-id>
+
+# 🧹 Empty and delete an S3 bucket
+aws s3 rm s3://abhi-prod-bucket-us-east-1-<account-id> --recursive
+aws s3api delete-bucket --bucket abhi-prod-bucket-us-east-1-<account-id> --region us-east-1
+
+# 🧩 Check if bucket exists
+aws s3api head-bucket --bucket abhi-prod-bucket-us-east-1-<account-id>
+
+
+# ============================================================
+# 🖥️ EC2 & NETWORK COMMANDS
+# ============================================================
+
+# 🧾 List EC2 instances in a region
+aws ec2 describe-instances --region us-east-1 --query 'Reservations[*].Instances[*].[InstanceId,State.Name,PublicDnsName]' --output table
+
+# 🚀 Connect to EC2 instance
+ssh -i ~/.ssh/mykey.pem ec2-user@<public-dns>
+
+# 🧱 List security groups
+aws ec2 describe-security-groups --region us-east-1 --query 'SecurityGroups[*].[GroupId,GroupName,Description]' --output table
+
+# 🌐 Describe VPCs
+aws ec2 describe-vpcs --region us-east-1 --query 'Vpcs[*].[VpcId,CidrBlock,State]' --output table
+
+
+# ============================================================
+# 🧮 RDS / DATABASE COMMANDS
+# ============================================================
+
+# 📚 Check available Aurora PostgreSQL versions
+aws rds describe-db-engine-versions \
+    --engine aurora-postgresql \
+    --query 'DBEngineVersions[*].[EngineVersion,Status]' \
+    --output table \
+    --region us-east-1
+
+# 🧾 List RDS instances
+aws rds describe-db-instances --region us-east-1 --query 'DBInstances[*].[DBInstanceIdentifier,DBInstanceStatus,Endpoint.Address]' --output table
+
+# 🧹 Delete RDS instance (without final snapshot)
+aws rds delete-db-instance \
+    --db-instance-identifier abhi-prod-db \
+    --skip-final-snapshot \
+    --region us-east-1
+
+# 🔍 Describe RDS snapshots
+aws rds describe-db-snapshots --region us-east-1
+
+
+# ============================================================
+# 🧰 DEPLOYMENT UTILITIES
+# ============================================================
+
+# 🚀 Deploy full setup using script
+./deploy.sh
+
+# 🧹 Cleanup all stacks and S3 buckets
+./deploy.sh --cleanup
+
+# 🔁 Redeploy fresh (after deletion)
+./deploy.sh && ./deploy.sh --cleanup
+
+# 🔎 Validate YAML syntax locally
+yamllint prod-stack.yaml
+
+
+# ============================================================
+# 🛠️ TROUBLESHOOTING TIPS
+# ============================================================
+
+# 🧠 Check specific resource status
+aws cloudformation describe-stack-resource \
+  --stack-name abhi-virginia \
+  --logical-resource-id MyEC2Instance \
+  --region us-east-1
+
+# 🧾 Get stack outputs only
+aws cloudformation describe-stacks \
+  --stack-name abhi-virginia \
+  --region us-east-1 \
+  --query "Stacks[0].Outputs"
+
+# 🧩 Show failed resources (short view)
+aws cloudformation describe-stack-events \
+  --stack-name abhi-virginia \
+  --region us-east-1 \
+  --query 'StackEvents[?contains(ResourceStatus, `FAILED`)].[Timestamp,LogicalResourceId,ResourceStatusReason]' \
+  --output table
+
+# 🧰 Tail CloudFormation events in real-time (for Linux/macOS)
+watch -n 5 "aws cloudformation describe-stack-events --stack-name abhi-virginia --region us-east-1 --max-items 5 --output table"
